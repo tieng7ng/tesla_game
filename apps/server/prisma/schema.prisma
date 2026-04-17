@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String       @id @default(cuid())
+  email       String       @unique
+  username    String
+  password    String
+  scores      Score[]
+  roomsHosted GameRoom[]   @relation("host")
+  roomPlayers RoomPlayer[]
+  createdAt   DateTime     @default(now())
+}
+
+model GameRoom {
+  id          String       @id @default(cuid())
+  code        String       @unique
+  game        GameType
+  mode        GameMode
+  status      RoomStatus   @default(WAITING)
+  hostId      String
+  host        User         @relation("host", fields: [hostId], references: [id])
+  players     RoomPlayer[]
+  scores      Score[]
+  createdAt   DateTime     @default(now())
+  finishedAt  DateTime?
+
+  @@index([status])
+}
+
+model RoomPlayer {
+  id       String   @id @default(cuid())
+  roomId   String
+  userId   String
+  result   Result?
+  metadata Json?
+  room     GameRoom @relation(fields: [roomId], references: [id])
+  user     User     @relation(fields: [userId], references: [id])
+
+  @@unique([roomId, userId])
+}
+
+model Score {
+  id        String   @id @default(cuid())
+  userId    String
+  roomId    String?
+  game      GameType
+  result    Result
+  points    Int
+  playedAt  DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  room      GameRoom? @relation(fields: [roomId], references: [id])
+
+  @@index([userId, playedAt])
+}
+
+enum GameType {
+  PENDU
+  LOTO
+  BATAILLE_NAVALE
+}
+
+enum GameMode {
+  COOP
+  COMPETITIVE
+  TURN_BY_TURN
+  CLASSIQUE
+  SPEED
+}
+
+enum Result {
+  WIN
+  LOSE
+  DRAW
+}
+
+enum RoomStatus {
+  WAITING
+  PLAYING
+  FINISHED
+}
